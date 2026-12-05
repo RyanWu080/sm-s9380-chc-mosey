@@ -1,0 +1,57 @@
+# 排查与回滚
+
+## 服务和应用路径
+
+若服务未注册，在 Termux 查看本轮自动启动日志：
+
+```sh
+su -c 'service check com.google.android.moseyservice.IMoseyService/default; getprop init.svc.mosey_server; pidof mosey_server; logcat -d -s MoseyAutostart:I | tail -n 10'
+su -c 'ls -lZ /proc/1/root/vendor/bin/mosey_server /proc/1/root/vendor/etc/vintf/manifest/manifest_mosey.xml'
+```
+
+PID 1 看不到文件时，先核对模块与 MMRS 是否已经挂载。临时 Root 需要先由原有方式取得。v0.2 在 KernelSU Next 执行模块启动阶段时检查 VINTF 声明，必要时刷新缓存；若 init 未登记服务则调用会话启动器。这一路径上 `init.svc.mosey_server` 可以为空。Binder 已经返回 `found` 时脚本会直接结束。
+
+如果系统包管理器记录了基础 APK，但设置或 GMS 报 `MoseyApp.apk: No such file or directory`，且 Play 未能直接更新，可在该 CZJ1 设备上使用以下已验证的步骤。它将原厂基础 APK 作为系统应用更新安装到数据分区。请保留已经工作的新版本。
+
+```sh
+su -c '
+set -e
+base=/system_ext/priv-app/MoseyApp/MoseyApp.apk
+test "$(pm path --user 0 com.google.android.mosey)" = "package:$base"
+apk=/proc/1/root$base
+echo "95325a90c33a700b5da9919d1ccee3f70e05be6e7bf9fdbf1764778167b34eaa  $apk" | sha256sum -c -
+pm install -r -S "$(stat -Lc %s "$apk")" < "$apk"
+pm path --user 0 com.google.android.mosey
+'
+```
+
+出现 `Success` 和 `/data/app/` 路径后再通过 Google Play 更新扩展。报告测试结果时，附机型、系统版本、Mosey 版本、Apple 系统版本和两个方向的传输结果即可。
+
+## 撤销应用更新与模块
+
+1. 先记下原有权限以及当前活动版本：`su -c 'dumpsys package com.google.android.mosey | grep -m 1 versionName='`。如果移植前已经单独安装过 Mosey，保留当时的安装包，便于恢复原版本。
+2. **仅在准备恢复基础版本时**，保持模块挂载，在系统仍识别基础 APK 时执行以下命令。此操作会移除更新，可能重置应用数据，并影响使用该包的其他用户。正常升级模块时保留 Play 更新。
+
+   ```sh
+   su -c 'pm uninstall-system-updates com.google.android.mosey'
+   su -c 'pm path --user 0 com.google.android.mosey'
+   ```
+
+3. 在 KernelSU Next 中禁用或卸载 `s9380_chc_mosey`，按设备支持的模块启动周期应用改动。临时 Root 使用管理器明确提供的软重启。保留其他模块共用的 MMRS、GMS 解限和 RC 缓存。若下次启动的缓存仍含 Mosey 条目，可用 `su -c '/data/adb/ksud initrc refresh'` 重新生成。
+4. 在 Termux 检查清理结果：
+
+   ```sh
+   su -c 'sh -s' <<'SH'
+   service check com.google.android.moseyservice.IMoseyService/default
+   pidof mosey_server || echo "无服务进程"
+   pm path --user 0 com.google.android.mosey
+   for dir in /data/adb/modules/s9380_chc_mosey /data/adb/modules_update/s9380_chc_mosey; do
+     [ ! -d "$dir" ] || echo "模块目录仍存在 $dir"
+   done
+   for path in /vendor/bin/mosey_server /vendor/lib64/libmosey_daemon_ffi.so /vendor/etc/vintf/manifest/manifest_mosey.xml /product/etc/vintf/compatibility_matrix.xml /system_ext/priv-app/MoseyApp/MoseyApp.apk /system_ext/etc/permissions/privapp-permissions-com.google.android.mosey.xml /system_ext/etc/default-permissions/default-permissions-com.google.android.mosey.xml; do
+     [ ! -e "/proc/1/root$path" ] || echo "仍可见 $path"
+   done
+   SH
+   ```
+
+   在原先无 Mosey 的 CHC 环境中，完整撤除后预期 Binder 显示 `not found`，无进程、模块目录和挂载文件，主用户包路径为空。如果文件已撤下、原会话守护进程仍在，请先退出分享页，按启动器输出的带进程校验的停止命令结束对应实例。历史 PID 不能复用。最后按原先记录恢复手动修改的权限，并复测原有三星或 Windows 快速分享。
