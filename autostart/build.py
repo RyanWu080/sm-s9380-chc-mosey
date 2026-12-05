@@ -42,7 +42,7 @@ for name in ("mosey-start", "launch-session.sh", "boot-completed.sh", "autostart
 files["payload.sha256"] = ("\n".join(manifest) + "\n").encode()
 
 args.output.mkdir(parents=True, exist_ok=True)
-target = args.output / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v0.2.zip"
+target = args.output / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v1.0.0.zip"
 with ZipFile(target, "w") as archive:
     for name, data in sorted(files.items()):
         entry = ZipInfo(name)

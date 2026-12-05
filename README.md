@@ -2,7 +2,7 @@
 
 在保留 CHC 固件和三星快速分享的前提下，使用同型号港版固件中的 Mosey 组件，让 Galaxy 通过原生隔空投送收发文件。已在一台 SM-S9380 与一台 iPad（iPadOS 16.0）之间完成双向传输。
 
-**[下载 v0.2 安装包](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/tag/v0.2)** · [排查与回滚](docs/troubleshooting.md)
+**[下载首个公开版本 v1.0.0](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/tag/v1.0.0)** · [排查与回滚](docs/troubleshooting.md)
 
 ## 适用范围
 
@@ -12,7 +12,7 @@
 | 港版组件来源 | 同型号含 TGY 的 OZS 固件 `S9380ZHSDCZH1` |
 | 环境 | KernelSU Next 临时 Root、已启用 Magic Mount-rs（MMRS）、SELinux Enforcing |
 | 原有配置 | 三星快速分享、Google Play 可用；测试机此前已安装 GMS 国行解限模块 |
-| 模块启动 | 清除旧服务后按 v0.2 流程复测，观察到新进程、已注册的 Binder 和基础 APK |
+| 模块启动 | 清除旧服务后按模块启动流程复测，观察到新进程、已注册的 Binder 和基础 APK |
 | Apple 设备 | iPad 双向实测；iPhone、Mac 和完整重启后的启动行为待验证 |
 
 本模块 ID 为 `s9380_chc_mosey`。MMRS 挂载 7 个原厂文件，KernelSU Next 处理原厂 init RC。手机使用原有 Wi-Fi 驱动和 CSC。模块携带的基础 APK 与 Google Play 提供的应用更新分开管理。
@@ -63,7 +63,7 @@ python autostart/build.py firmware dist
 构建器先校验原厂文件，再打包并校验 ZIP。仓库内提供[会话启动器源码](autostart/mosey-start.c)和该发行包使用的 ARM64 启动器。安装包 SHA-256：
 
 ```text
-4016b5fed54ab107ff3abba4e1c1cd2e0c8278974e515a01daa13a232ac76f07
+463ba1c11ac170bd1d87b766cc71fe52db147ebe659d92566f320a4bd19d7df4
 ```
 
 ## 参考

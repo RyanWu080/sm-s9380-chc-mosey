@@ -9,7 +9,7 @@ su -c 'service check com.google.android.moseyservice.IMoseyService/default; getp
 su -c 'ls -lZ /proc/1/root/vendor/bin/mosey_server /proc/1/root/vendor/etc/vintf/manifest/manifest_mosey.xml'
 ```
 
-PID 1 看不到文件时，先核对模块与 MMRS 是否已经挂载。临时 Root 需要先由原有方式取得。v0.2 在 KernelSU Next 执行模块启动阶段时检查 VINTF 声明，必要时刷新缓存；若 init 未登记服务则调用会话启动器。这一路径上 `init.svc.mosey_server` 可以为空。Binder 已经返回 `found` 时脚本会直接结束。
+PID 1 看不到文件时，先核对模块与 MMRS 是否已经挂载。临时 Root 需要先由原有方式取得。模块在 KernelSU Next 执行模块启动阶段时检查 VINTF 声明，必要时刷新缓存；若 init 未登记服务则调用会话启动器。这一路径上 `init.svc.mosey_server` 可以为空。Binder 已经返回 `found` 时脚本会直接结束。
 
 如果系统包管理器记录了基础 APK，但设置或 GMS 报 `MoseyApp.apk: No such file or directory`，且 Play 未能直接更新，可在该 CZJ1 设备上使用以下已验证的步骤。它将原厂基础 APK 作为系统应用更新安装到数据分区。请保留已经工作的新版本。
 
