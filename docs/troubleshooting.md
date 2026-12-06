@@ -2,6 +2,19 @@
 
 ## 服务和应用路径
 
+确认型号、system 和 vendor 版本，并查看扩展的安装路径：
+
+```sh
+su -c 'getprop ro.product.vendor.model; getprop ro.system.build.version.incremental; getprop ro.vendor.build.version.incremental'
+su -c 'pm path --user 0 com.google.android.mosey'
+```
+
+若在 Play 商店中搜不到 Quick Share extension，可在 Termux 直接打开详情页：
+
+```sh
+am start -a android.intent.action.VIEW -d 'market://details?id=com.google.android.mosey' -p com.android.vending
+```
+
 若服务未注册，在 Termux 查看本轮自动启动日志：
 
 ```sh
