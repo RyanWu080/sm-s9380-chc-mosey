@@ -1,6 +1,6 @@
 # Galaxy S25 Ultra 国行 Quick Share 与 AirDrop 互传
 
-国行 SM-S9380 保留 CHC 固件，通过三星「快速分享」与 iPad 原生隔空投送双向收发文件。已在 iPadOS 16.0 实测；iPhone、Mac 和完整重启后的自启待验证。
+国行 SM-S9380 保留 CHC 固件，实测可通过三星「快速分享」与 iPad（iPadOS 16.0）原生隔空投送双向收发文件，手机重启后仍可正常传输。
 
 **[下载 v1.0.0 模块 ZIP](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/tag/v1.0.0)** · [排查与回滚](docs/troubleshooting.md) · [从原厂文件构建](docs/build.md)
 
@@ -11,7 +11,7 @@
 1. **手动安装三星海外版「快速分享」（必做）。** 用海外版 Quick Share APK（`com.samsung.android.app.sharelive`，实测取自 APKMirror）覆盖国行「S 互传」。在该 CHC 配置上，只有海外版提供 Google 账号和「与 Apple 设备分享」选项。
 2. 在 KernelSU Next 管理器安装上方模块 ZIP。临时 Root 用户使用管理器的**模块软重启**。在 Termux 执行 `su -c 'service check com.google.android.moseyservice.IMoseyService/default'`，看到 `found` 即可继续。
 3. 在 **Google Play** 更新 **Quick Share extension**（`com.google.android.mosey`）。基础版曾出现接收停在 0% 的问题。若无法直接更新，请见[应用路径排查](docs/troubleshooting.md)。
-4. 在三星「快速分享」设置中开启「与 Apple 设备分享」。如提示缺少权限，进入 Mosey 权限页，允许「附近设备」，并将位置设为「始终允许」。
+4. 在三星「快速分享」设置中开启「与 Apple 设备分享」。进入 **Quick Share extension → 应用权限**，允许「读取应用程序列表」「附近的设备」「位置信息」「照片和视频」，其中位置选「一律允许」。实测四项全部开启后，权限页显示「未拒绝任何权限」，分享时不再弹出权限提示。
 
 ## 双向验证
 
