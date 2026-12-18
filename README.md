@@ -2,9 +2,9 @@
 
 国行 SM-S9380 保留 CHC 固件，实测可通过三星「快速分享」与 iPad（iPadOS 16.0）原生隔空投送双向收发文件，手机重启后仍可正常传输。
 
-**[下载 v1.0.0 模块 ZIP](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/tag/v1.0.0)** · [排查与回滚](docs/troubleshooting.md) · [从原厂文件构建](docs/build.md)
+**[下载 v1.0.0 模块 ZIP](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/download/v1.0.0/SM-S9380-CHC-CZJ1-Mosey-MMRS-v1.0.0.zip)** · [排查与回滚](docs/troubleshooting.md) · [从原厂文件构建](docs/build.md)
 
-## 安装
+## 安装（海外版快速分享，已实测）
 
 适用于 system 和 vendor 均为 `S9380ZCUECZJ1` 的 SM-S9380。实测环境为 KernelSU Next 临时 Root、已启用 MMRS、SELinux Enforcing，已解除 GMS 国行限制且 Google Play 可用。
 
@@ -17,6 +17,10 @@
 
 - **三星 → iPad**：iPad 隔空投送选「所有人（10 分钟）」，三星从相册用快速分享发送一张图，在 iPad 接受并打开。
 - **iPad → 三星**：三星停留在快速分享接收页，iPad 从照片选择「分享 → 隔空投送」，在三星接受并打开。
+
+## 补充：国行 S 互传共存实验
+
+希望保留国内互传联盟的用户，可搭配 Mosey 试用 [LSPosed 补充模块](sharelive-coexist/)。这条路线保留国行「S 互传」，跳过上方第 1 步。Google Quick Share、AirDrop 与互传联盟共存仍待真机验证。
 
 ## 待办
 
