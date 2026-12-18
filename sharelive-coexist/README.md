@@ -2,7 +2,7 @@
 
 [下载 LSPosed 模块 APK](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/download/v1.0.0/ShareLive-Coexist-v1.0.0.apk) · [返回 Mosey 安装指南](../README.md)
 
-在国行 Quick Share（「S 互传」）中启用 Google Quick Share 和「与 Apple 设备分享」。搭配 Mosey 使用时，直接保留国行主程序，无需安装海外版 Quick Share。
+**仅适用于路径 A。** 保留国行「S 互传」，通过本模块启用 Google Quick Share 和「与 Apple 设备分享」。若选择路径 B，直接按[主安装指南](../README.md)安装海外版「快速分享」即可。
 
 ## 使用条件
 
