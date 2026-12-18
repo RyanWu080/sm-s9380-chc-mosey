@@ -1,5 +1,9 @@
 # 排查与回滚
 
+## 国行 S 互传里找不到「与 Apple 设备分享」
+
+保留国行 S 互传，确认已安装并在 LSPosed 启用「S 互传共存实验」，作用域只勾选 S 互传。强行停止 S 互传并重新打开，再核对[版本码和模块日志](../sharelive-coexist/)。若日志出现 `Skipped`，按同一行的提示检查版本或匹配结果。
+
 ## 服务和应用路径
 
 确认型号、system 和 vendor 版本，并查看扩展的安装路径：
@@ -41,6 +45,8 @@ pm path --user 0 com.google.android.mosey
 出现 `Success` 和 `/data/app/` 路径后再通过 Google Play 更新扩展。报告测试结果时，附机型、系统版本、Mosey 版本、Apple 系统版本和两个方向的传输结果即可。
 
 ## 撤销应用更新与模块
+
+如只需恢复国行 S 互传的原有行为，在 LSPosed 关闭「S 互传共存实验」，强行停止并重新打开 S 互传即可。若要完整移除，再卸载该 APK 并按以下步骤撤销 Mosey。
 
 1. 先记下原有权限以及当前活动版本：`su -c 'dumpsys package com.google.android.mosey | grep -m 1 versionName='`。如果移植前已经单独安装过 Mosey，保留当时的安装包，便于恢复原版本。
 2. **仅在准备恢复基础版本时**，保持模块挂载，在系统仍识别基础 APK 时执行以下命令。此操作会移除更新，可能重置应用数据，并影响使用该包的其他用户。正常升级模块时保留 Play 更新。

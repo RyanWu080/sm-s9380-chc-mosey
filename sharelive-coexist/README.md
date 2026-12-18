@@ -2,19 +2,17 @@
 
 [下载 LSPosed 模块 APK](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/download/v1.0.0/ShareLive-Coexist-v1.0.0.apk) · [返回 Mosey 安装指南](../README.md)
 
-面向 Galaxy S25 Ultra（SM-S9380，CHC）的 LSPosed 模块。通过调整国行 S 互传的地区判断，尝试在保留国内互传联盟的同时启用 Google Quick Share 和 Apple AirDrop。
-
-**验证进度**　已完成本地方法定位测试。Google 账号发现、Apple 双向传输和国内互传联盟能否在同一安装下共存，仍需真机验证。
+在国行 Quick Share（「S 互传」）中启用 Google Quick Share 和「与 Apple 设备分享」。搭配 Mosey 使用时，直接保留国行主程序，无需安装海外版 Quick Share。
 
 ## 使用条件
 
 - 已启用支持传统 Xposed API 82 的 LSPosed，Google Play 服务可用。
-- 保留国行 S 互传，按 [Mosey 安装指南](../README.md) 第 2、3 步安装 ZIP 并更新 Quick Share extension。按第 4 步授予扩展全部权限，启用本模块后再打开「与 Apple 设备分享」。
-- 以下两个版本之外的 S 互传会自动跳过修补。
+- 按 [Mosey 安装指南](../README.md) 安装系统模块、更新 Quick Share extension 并授予全部权限。
+- 模块仅匹配下列国行版本。Galaxy Store 更新后若分享选项消失，请先核对版本码和模块日志。
 
 | 国行 S 互传 | 版本码 | 匹配方式 |
 |---|---|---|
-| 13.9.10.5 | `1391005214` | 校验三星签名并动态查找方法。尚未取得该版 APK，需查看手机日志确认匹配结果。 |
+| 13.9.10.5 | `1391005214` | 校验三星签名，动态定位 Nearby 的地区判断。 |
 | 13.8.52.3 | `1385203214` | 校验 CZJ1 原厂 APK 的 SHA-256，使用已核对的方法。 |
 
 ## 安装与回滚
@@ -38,7 +36,7 @@ su -c 'p=$(pidof -s com.samsung.android.app.sharelive); if [ -n "$p" ]; then log
 
 `Ready` 表示模块已加载，`Matched` 表示命中地区比较。`Nearby=true` 和 `Mosey=true` 是三星的功能检查结果。`Skipped` 后会显示跳过原因。
 
-请在同一安装下分别用 Google「您的设备」、Apple 隔空投送及国产手机的厂商互传双向收发图片，确认双方都能打开。反馈时请附机型、系统版本、S 互传版本码和上述模块日志。
+如需验证国内互传联盟能否同时使用，可再通过国产手机的厂商互传入口双向收发图片。反馈时请附机型、系统版本、S 互传版本码和上述模块日志。
 
 <details>
 <summary>实现与本地构建</summary>
