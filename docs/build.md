@@ -2,7 +2,9 @@
 
 原厂组件取自 SM-S9380 港版 OZS 固件 `S9380ZHSDCZH1`。
 
-需要 Python 3.8 或更高版本。将港版固件解出的三个分区分别放入 `firmware/vendor_a/`、`firmware/system_ext_a/`、`firmware/product_a/`。文件清单和对应哈希见 [firmware.sha256](../autostart/firmware.sha256)；其中 `initrc/mosey.rc` 取自 `vendor_a/etc/init/mosey.rc`。其余条目将 `system/<分区>/` 映射到 `<分区>_a/`。
+需要 Python 3.8 或更高版本。已有旧版的用户可以将原始 `SM-S9380-CHC-CZJ1-Mosey-MMRS-v1.0.0.zip` 或 v0.1 ZIP 放入 `firmware/`，无需解压。构建器只提取清单内的原厂文件，逐项校验哈希，不复用旧版启动脚本。
+
+也可以将港版固件解出的三个分区分别放入 `firmware/vendor_a/`、`firmware/system_ext_a/`、`firmware/product_a/`。文件清单和对应哈希见 [firmware.sha256](../autostart/firmware.sha256)；其中 `initrc/mosey.rc` 取自 `vendor_a/etc/init/mosey.rc`。其余条目将 `system/<分区>/` 映射到 `<分区>_a/`。
 
 ```sh
 python autostart/build.py firmware dist

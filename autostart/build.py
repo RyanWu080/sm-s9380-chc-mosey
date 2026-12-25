@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 sources = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("inputs", type=Path, help="parent of vendor_a, product_a, system_ext_a; or v0.1 ZIP directory")
+parser.add_argument("inputs", type=Path, help="parent of vendor_a, product_a, system_ext_a; or a directory containing the original v1.0.0 or v0.1 ZIP")
 parser.add_argument("output", type=Path)
 args = parser.parse_args()
 
@@ -17,7 +17,9 @@ def donor_source(destination):
     return Path(partition + "_a") / path
 
 manifest = (sources / "firmware.sha256").read_text().splitlines()
-legacy = args.inputs / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v0.1.zip"
+legacy = args.inputs / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v1.0.0.zip"
+if not legacy.is_file():
+    legacy = args.inputs / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v0.1.zip"
 files = {}
 if legacy.is_file():
     with ZipFile(legacy) as archive:
