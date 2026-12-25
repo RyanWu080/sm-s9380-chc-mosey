@@ -1,4 +1,4 @@
-"""Build the SM-S9380 CZJ1 MMRS module from extracted TGY firmware."""
+"""Build the SM-S9380 CHC MMRS module from extracted TGY firmware."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -34,15 +34,22 @@ for line in manifest:
     if hashlib.sha256(files[name]).hexdigest() != digest:
         raise ValueError(f"Firmware SHA-256 mismatch: {name}")
 
-for name in ("module.prop", "customize.sh", "mosey-start.c", "mosey-start", "launch-session.sh", "boot-completed.sh", "autostart.sh"):
+# Preserve both stock binaries. Only the daemon gets the absolute dlopen path.
+# The stock init service lacks this private mount, so use the boot hook alone.
+files.pop("initrc/mosey.rc")
+files["lib64/libmosey_daemon_ffi.so"] = files.pop("system/vendor/lib64/libmosey_daemon_ffi.so")
+if any(name.startswith(("system/vendor/lib64/", "initrc/")) for name in files):
+    raise ValueError("Unexpected global library or init service")
+
+for name in ("module.prop", "customize.sh", "private-start.sh", "mosey-start.c", "mosey-start", "launch-session.sh", "boot-completed.sh", "autostart.sh"):
     files[name] = (sources / name).read_bytes()
 
-for name in ("mosey-start", "launch-session.sh", "boot-completed.sh", "autostart.sh"):
-    manifest.append(f"{hashlib.sha256(files[name]).hexdigest()}  {name}")
+manifest = [f"{hashlib.sha256(data).hexdigest()}  {name}"
+            for name, data in sorted(files.items()) if name != "customize.sh"]
 files["payload.sha256"] = ("\n".join(manifest) + "\n").encode()
 
 args.output.mkdir(parents=True, exist_ok=True)
-target = args.output / "SM-S9380-CHC-CZJ1-Mosey-MMRS-v1.0.0.zip"
+target = args.output / "SM-S9380-CHC-Mosey-MMRS-v1.1.0.zip"
 with ZipFile(target, "w") as archive:
     for name, data in sorted(files.items()):
         entry = ZipInfo(name)

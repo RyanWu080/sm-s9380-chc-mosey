@@ -2,6 +2,7 @@
 set -eu
 work=$(dirname "$0")
 cd "$work"
+work=$PWD
 iface=com.google.android.moseyservice.IMoseyService/default
 if pidof mosey_server >/dev/null || service check "$iface" | grep -q ": found"; then
     echo "Mosey is already active; skipping duplicate launch."
@@ -9,9 +10,10 @@ if pidof mosey_server >/dev/null || service check "$iface" | grep -q ": found"; 
     exit 0
 fi
 [ "$(getenforce)" = Enforcing ] || { echo "Expected SELinux Enforcing"; exit 1; }
-ls -lZ /vendor/bin/mosey_server /vendor/lib64/libmosey_daemon_ffi.so
-chmod 0700 ./mosey-start
-nohup ./mosey-start </dev/null >"$work/start.log" 2>&1 &
+ls -lZ /vendor/bin/mosey_server "$work/lib64/libmosey_daemon_ffi.so"
+parent_ns=$(readlink /proc/self/ns/mnt)
+nohup /data/adb/ksu/bin/busybox unshare -m --propagation private \
+    /system/bin/sh "$work/private-start.sh" "$parent_ns" </dev/null >"$work/start.log" 2>&1 &
 pid=$!
 echo "Session directory: $work"
 echo "Launcher PID: $pid"
@@ -33,11 +35,13 @@ ctx=$(cat "/proc/$pid/attr/current" | tr -d '\000')
 echo "SELinux: $ctx"
 grep -E "^(Uid|Gid|Groups|CapEff):" "/proc/$pid/status"
 if [ "$ctx" != u:r:mosey_server:s0 ] ||
+   [ "$(readlink "/proc/$pid/ns/mnt")" = "$parent_ns" ] ||
+   ! grep -Fq " /vendor/lib64/libmosey_daemon_ffi.so" "/proc/$pid/maps" ||
    ! grep -Eq "^Uid:[[:space:]]+1000[[:space:]]+1000[[:space:]]+1000[[:space:]]+1000$" "/proc/$pid/status" ||
    ! grep -Eq "^Gid:[[:space:]]+1000[[:space:]]+1000[[:space:]]+1000[[:space:]]+1000$" "/proc/$pid/status" ||
    ! grep -Eq "^Groups:.*[[:space:]]3003([[:space:]]|$)" "/proc/$pid/status" ||
    ! grep -Eq "^CapEff:[[:space:]]+0*3000$" "/proc/$pid/status"; then
-    echo "Unexpected runtime credentials. Stopping this instance."
+    echo "Unexpected credentials, namespace or library mapping. Stopping this instance."
     kill "$pid"
     exit 1
 fi

@@ -10,7 +10,10 @@ enabled() { [ ! -e "$moddir/disable" ] && [ ! -e "$moddir/remove" ]; }
 
 enabled || exit 0
 bound && exit 0
-[ "$(getprop ro.vendor.build.version.incremental)" = S9380ZCUECZJ1 ] || fail "Unexpected vendor build"
+case "$(getprop ro.vendor.build.version.incremental):$(getprop ro.system.build.version.incremental)" in
+    S9380ZCUECZJ1:S9380ZCUECZJ1|S9380ZCUFDZL4:S9380ZCUFDZL4) ;;
+    *) fail "Unexpected system/vendor pair" ;;
+esac
 [ "$(getenforce)" = Enforcing ] || fail "Expected SELinux Enforcing"
 
 # Only one boot hook is installed. Serialize overlapping hook invocations.
@@ -25,13 +28,13 @@ while :; do
     sm=$(pidof servicemanager || true)
     if [ -n "$sm" ] && [ "$(getprop apex.all.ready)" = true ] &&
        [ -r "/proc/$sm/root/vendor/etc/vintf/manifest/manifest_mosey.xml" ] &&
-       [ -x /vendor/bin/mosey_server ] && [ -r /vendor/lib64/libmosey_daemon_ffi.so ]; then break; fi
+       [ -x /vendor/bin/mosey_server ] && [ -r "$moddir/lib64/libmosey_daemon_ffi.so" ]; then break; fi
     tries=$((tries + 1))
     [ "$tries" -lt 30 ] || fail "Mosey mounts or service manager unavailable"
     sleep 1
 done
 
-# CZJ1 IServiceManager transaction 9 is isDeclared. Only refresh a known false result.
+# Only refresh a known false isDeclared result.
 declared() { service call manager 9 s16 "$iface"; }
 case "$(declared)" in
     *'00000000 00000001'*) ;;
@@ -44,13 +47,13 @@ esac
 enabled || exit 0
 bound && exit 0
 case "$(getprop init.svc.mosey_server)" in
-    stopped) setprop ctl.start mosey_server || fail "init start request failed";;
-    '') if ! pidof mosey_server >/dev/null; then
-            /system/bin/sh "$moddir/launch-session.sh" >"$moddir/autostart.log" 2>&1 ||
-                fail "Session start failed; see autostart.log"
-        fi ;;
-    *) : ;;  # init owns the service.
+    ''|stopped) ;;
+    *) fail "Legacy init service active. Refresh the module RC cache and restart." ;;
 esac
+if ! pidof mosey_server >/dev/null; then
+    /system/bin/sh "$moddir/launch-session.sh" >"$moddir/autostart.log" 2>&1 ||
+        fail "Session start failed; see autostart.log"
+fi
 for attempt in 1 2 3 4 5; do
     if bound; then report "Mosey Binder registered"; exit 0; fi
     sleep 1

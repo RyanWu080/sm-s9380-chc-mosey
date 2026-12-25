@@ -1,6 +1,6 @@
 id=s9380_chc_mosey
-name=SM-S9380 CHC Mosey (TGY stock components)
-version=1.0.0
-versionCode=3
+name=SM-S9380 CHC Mosey (Quick Share)
+version=1.1.0
+versionCode=4
 author=Local firmware port
-description=SM-S9380 CZJ1 test build. Requires MMRS and KernelSU Next custom init RC.
+description=SM-S9380 CZJ1 / DZL4. Keeps vendor/lib64 untouched. Requires MMRS and KernelSU Next BusyBox.

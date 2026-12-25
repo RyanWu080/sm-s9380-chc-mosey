@@ -1,5 +1,30 @@
 # 排查与回滚
 
+## 升级后检查相机和服务
+
+在 DZL4 上，旧版通过 MMRS 添加一个库可能改变整个 `/vendor/lib64` 的枚举顺序。高通多摄初始化查找 `linearmapper` 时也会匹配 `nonlinearmapper`，选错库会在 `ChiMcxRoiTranslator::Initialize` 触发 CFI 检查失败。v1.1.0 仅在 Mosey 的私有挂载命名空间内提供库，保留原厂相机文件和系统安全设置。
+
+在 Termux 执行以下检查。目录顺序必须用 `ls -1f` 查看。请以相机服务进程为准，应用本身可能看到另一套挂载。
+
+```sh
+su -c 'sh -s' <<'SH'
+set -eu
+p=$(pidof mosey_server)
+c=$(pidof vendor.samsung.hardware.camera.provider-service_64)
+service check com.google.android.moseyservice.IMoseyService/default
+readlink "/proc/$p/ns/mnt" "/proc/$c/ns/mnt"
+grep -m 1 libmosey_daemon_ffi.so "/proc/$p/maps"
+ls -1f "/proc/$c/root/vendor/lib64" | grep linearmapper
+if [ -e "/proc/$c/root/vendor/lib64/libmosey_daemon_ffi.so" ]; then
+    echo "相机仍能看到旧版库"
+fi
+SH
+```
+
+预期 Binder 返回 `found`，两个挂载命名空间不同，Mosey 已映射库，无旧版库提示。DZL4 正常顺序为 `linearmapper.so` 在前、`nonlinearmapper.so` 在后。打开三星后置相机，反复切换焦段并重新进入预览，检查相机服务 PID 是否稳定，再做双向互传。
+
+若旧挂载或旧进程仍在，先确认模块已更新为 1.1.0。若旧版 init 服务还在 RC 缓存里，可执行 `su -c '/data/adb/ksud initrc refresh'`。软重启无法清理时，待方便重新取得临时 Root 后完整重启并重新加载模块。若仍是反序，请检查其他向 `system/vendor/lib64` 添加文件的模块。不要手动卸载整个系统库目录。
+
 ## 路径 A · 国行 S 互传里找不到「与 Apple 设备分享」
 
 保留国行 S 互传，确认已安装并在 LSPosed 启用「S 互传共存实验」，作用域只勾选 S 互传。强行停止 S 互传并重新打开，再核对[版本码和模块日志](../sharelive-coexist/)。若日志出现 `Skipped`，按同一行的提示检查版本或匹配结果。
@@ -30,7 +55,7 @@ su -c 'service check com.google.android.moseyservice.IMoseyService/default; getp
 su -c 'ls -lZ /proc/1/root/vendor/bin/mosey_server /proc/1/root/vendor/etc/vintf/manifest/manifest_mosey.xml'
 ```
 
-PID 1 看不到文件时，先核对模块与 MMRS 是否已经挂载。临时 Root 需要先由原有方式取得。模块在 KernelSU Next 执行模块启动阶段时检查 VINTF 声明，必要时刷新缓存；若 init 未登记服务则调用会话启动器。这一路径上 `init.svc.mosey_server` 可以为空。Binder 已经返回 `found` 时脚本会直接结束。
+PID 1 看不到文件时，先核对模块与 MMRS 是否已经挂载。临时 Root 需要先由原有方式取得。启动钩子检查 VINTF 声明，必要时刷新缓存，再通过 KernelSU BusyBox 进入私有挂载命名空间。v1.1.0 不登记 init 服务，`init.svc.mosey_server` 通常为空。若启动失败，请查看模块目录下的 `autostart.log` 和 `start.log`。Binder 已经返回 `found` 时脚本会直接结束。
 
 如果系统包管理器记录了基础 APK，但设置或 GMS 报 `MoseyApp.apk: No such file or directory`，且 Play 未能直接更新，可在该 CZJ1 设备上使用以下已验证的步骤。它将原厂基础 APK 作为系统应用更新安装到数据分区。请保留已经工作的新版本。
 

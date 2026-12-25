@@ -8,10 +8,12 @@
 python autostart/build.py firmware dist
 ```
 
-构建器先校验原厂文件，再打包并校验 ZIP。仓库内提供[会话启动器源码](../autostart/mosey-start.c)和该发行包使用的 ARM64 启动器。安装包 SHA-256：
+构建器先按清单校验原厂文件，再打包并校验 ZIP。清单记录输入布局，输出包不含 `initrc/` 或 `system/vendor/lib64/`。原厂 `mosey_server` 和动态库的字节保持不变。库放在模块自己的 `lib64/` 下，仅在 [Mosey 启动进程](../autostart/private-start.sh)内只读挂载到 `/vendor/lib64`。该进程看不到原目录中的其他厂商库，更新原厂组件时须重新验证依赖。原厂 RC 无法提供私有挂载，v1.1.0 使用 `boot-completed.sh` 启动服务。最后一个使用该命名空间的进程退出后，系统回收私有挂载。
+
+仓库内提供[会话启动器源码](../autostart/mosey-start.c)和该发行包使用的 ARM64 启动器。安装包 SHA-256：
 
 ```text
-463ba1c11ac170bd1d87b766cc71fe52db147ebe659d92566f320a4bd19d7df4
+a576c113d231dad1cd643cfe4e23467ecf0a25df9ecf8f3c369b9cfbc555a5cf
 ```
 
 ## 参考
