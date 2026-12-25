@@ -1,4 +1,23 @@
-# 从原厂文件构建
+# 构建和发布 Mosey
+
+## GitHub Actions
+
+[构建工作流](../.github/workflows/mosey.yml)只生成 Mosey 模块 ZIP。ShareLive-Coexist APK 仍按[单独的构建说明](../sharelive-coexist/)处理。
+
+- **试构建**　打开 [Build and release Mosey](https://github.com/RyanWu080/sm-s9380-chc-mosey/actions/workflows/mosey.yml)，选择 **Run workflow**。下载运行页面的 `mosey-module`，解压外层归档后可得到模块 ZIP 和 `SHA256SUMS`。手动运行不会创建 Release。
+- **正式发布**　修改 [module.prop](../autostart/module.prop) 中的 `version` 并递增 `versionCode`，提交改动。推送与版本一致的新标签，工作流构建成功后会发布同名 GitHub Release。以 1.1.1 为例，执行以下命令前应已提交 `version=1.1.1` 和 `versionCode=5`。
+
+```sh
+git push origin main
+git tag v1.1.1
+git push origin v1.1.1
+```
+
+普通分支推送不会发布。只有新建的 `v主版本.次版本.修订号` 标签触发发布，版本不一致会中止。工作流不会覆盖已有 Release。发布使用 GitHub Actions 提供的临时令牌，仅发布任务具备仓库内容写权限。
+
+工作流从 [v1.0.0 Release](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/tag/v1.0.0) 下载原始模块，先核对完整 ZIP 的 SHA-256，再按清单校验需要的组件。请保留这个历史附件。依赖丢失或校验失败时，工作流会停止。启动器由 Zig 0.14.1 从仓库内的 C 源码交叉编译。
+
+## 本地构建
 
 原厂组件取自 SM-S9380 港版 OZS 固件 `S9380ZHSDCZH1`。
 
@@ -12,7 +31,14 @@ python autostart/build.py firmware dist
 
 构建器先按清单校验原厂文件，再打包并校验 ZIP。清单记录输入布局，输出包不含 `initrc/` 或 `system/vendor/lib64/`。原厂 `mosey_server` 和动态库的字节保持不变。库放在模块自己的 `lib64/` 下，仅在 [Mosey 启动进程](../autostart/private-start.sh)内只读挂载到 `/vendor/lib64`。该进程看不到原目录中的其他厂商库，更新原厂组件时须重新验证依赖。原厂 RC 无法提供私有挂载，v1.1.0 使用 `boot-completed.sh` 启动服务。最后一个使用该命名空间的进程退出后，系统回收私有挂载。
 
-仓库内提供[会话启动器源码](../autostart/mosey-start.c)和该发行包使用的 ARM64 启动器。安装包 SHA-256：
+本地默认使用仓库内的 ARM64 启动器。如需与 Actions 一样从[启动器源码](../autostart/mosey-start.c)编译，可在装有 Zig 0.14.1 的环境执行以下命令。
+
+```sh
+zig cc -target aarch64-linux-musl -Os -static -s -Wl,-z,max-page-size=16384 autostart/mosey-start.c -o mosey-start-arm64
+python autostart/build.py firmware dist --launcher mosey-start-arm64
+```
+
+v1.1.0 正式版 ZIP 的 SHA-256 为
 
 ```text
 a576c113d231dad1cd643cfe4e23467ecf0a25df9ecf8f3c369b9cfbc555a5cf

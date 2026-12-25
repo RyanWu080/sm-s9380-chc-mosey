@@ -1,6 +1,7 @@
 """Build the SM-S9380 CHC MMRS module from extracted TGY firmware."""
 import argparse
 import hashlib
+import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -8,7 +9,18 @@ sources = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("inputs", type=Path, help="parent of vendor_a, product_a, system_ext_a; or a directory containing the original v1.0.0 or v0.1 ZIP")
 parser.add_argument("output", type=Path)
+parser.add_argument("--launcher", type=Path, default=sources / "mosey-start",
+                    help="freshly compiled ARM64 launcher (default: repository copy)")
+parser.add_argument("--tag", help="require this release tag to match module.prop")
 args = parser.parse_args()
+
+metadata = (sources / "module.prop").read_bytes()
+versions = re.findall(r"^version=(.*)$", metadata.decode(), re.M)
+if len(versions) != 1 or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", versions[0]):
+    parser.error("module.prop must contain exactly one version=X.Y.Z")
+tag = "v" + versions[0]
+if args.tag is not None and args.tag != tag:
+    parser.error(f"Expected tag {tag} from module.prop, got {args.tag!r}")
 
 def donor_source(destination):
     if destination == "initrc/mosey.rc":
@@ -43,7 +55,9 @@ files["lib64/libmosey_daemon_ffi.so"] = files.pop("system/vendor/lib64/libmosey_
 if any(name.startswith(("system/vendor/lib64/", "initrc/")) for name in files):
     raise ValueError("Unexpected global library or init service")
 
-for name in ("module.prop", "customize.sh", "private-start.sh", "mosey-start.c", "mosey-start", "launch-session.sh", "boot-completed.sh", "autostart.sh"):
+files["module.prop"] = metadata
+files["mosey-start"] = args.launcher.read_bytes()
+for name in ("customize.sh", "private-start.sh", "mosey-start.c", "launch-session.sh", "boot-completed.sh", "autostart.sh"):
     files[name] = (sources / name).read_bytes()
 
 manifest = [f"{hashlib.sha256(data).hexdigest()}  {name}"
@@ -51,7 +65,7 @@ manifest = [f"{hashlib.sha256(data).hexdigest()}  {name}"
 files["payload.sha256"] = ("\n".join(manifest) + "\n").encode()
 
 args.output.mkdir(parents=True, exist_ok=True)
-target = args.output / "SM-S9380-CHC-Mosey-MMRS-v1.1.0.zip"
+target = args.output / f"SM-S9380-CHC-Mosey-MMRS-{tag}.zip"
 with ZipFile(target, "w") as archive:
     for name, data in sorted(files.items()):
         entry = ZipInfo(name)
