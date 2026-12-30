@@ -29,6 +29,16 @@ SH
 
 保留国行 S 互传，确认已安装并在 LSPosed 启用「S 互传共存实验」，作用域只勾选 S 互传。强行停止 S 互传并重新打开，再核对[版本码和模块日志](../sharelive-coexist/)。若日志出现 `Skipped`，按同一行的提示检查版本或匹配结果。
 
+## 路径 A · 连接 Windows 后无法分享，或 Apple 找不到三星
+
+在已适配的国行 13.9.10.5 上，升级到 [S 互传共存 v1.1.0](../sharelive-coexist/)，停用独立的 Windows 测试模块。打开三星「接收」页再从 Apple 设备发起隔空投送。退出接收页后，可在 Termux 核对最近的可见范围变化。
+
+```sh
+su -c 'logcat -d -v time -s NearbySharing:I | grep "Visibility mode changed to" | tail -6'
+```
+
+进入时应切到 `EVERYONE`，退出后应恢复原设置。若原来已选「所有人」，可能没有切换记录。
+
 ## 路径 B · 海外版「快速分享」更新后变回「S 互传」
 
 Galaxy Store 可能将海外版主程序覆盖为国行版。继续使用路径 B 时，重新安装海外版 Quick Share，并跳过该应用的 Galaxy Store 更新。若要保留国行版，可改用[路径 A 的修补模块](../sharelive-coexist/)。两条路径都需要通过 Google Play 更新 Quick Share extension。

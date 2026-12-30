@@ -2,7 +2,7 @@
 
 ## GitHub Actions
 
-[构建工作流](../.github/workflows/mosey.yml)只生成 Mosey 模块 ZIP。ShareLive-Coexist APK 仍按[单独的构建说明](../sharelive-coexist/)处理。
+[构建工作流](../.github/workflows/mosey.yml)只生成 Mosey 模块 ZIP。ShareLive-Coexist APK 按[单独的构建说明](../sharelive-coexist/)签名打包，使用 `sharelive-vX.Y.Z` 标签单独发布。发布 APK 时使用 `--latest=false`，让最新版下载入口继续指向 Mosey ZIP。
 
 - **试构建**　打开 [Build and release Mosey](https://github.com/RyanWu080/sm-s9380-chc-mosey/actions/workflows/mosey.yml)，选择 **Run workflow**。下载运行页面的 `mosey-module`，解压外层归档后可得到模块 ZIP 和 `SHA256SUMS`。手动运行不会创建 Release。
 - **正式发布**　修改 [module.prop](../autostart/module.prop) 中的 `version` 并递增 `versionCode`，提交改动。推送与版本一致的新标签，工作流构建成功后会发布同名 GitHub Release。以 1.1.1 为例，执行以下命令前应已提交 `version=1.1.1` 和 `versionCode=5`。

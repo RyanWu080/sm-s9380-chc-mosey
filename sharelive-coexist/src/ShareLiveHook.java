@@ -8,6 +8,7 @@ import android.util.Log;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -28,6 +29,8 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
     private static final long STORE_VERSION = 1391005214L;
     private static final String SAMSUNG_CERT =
             "34df0e7a9f1cf1892e45c056b4973cd81ccf148a4050d11aea4ac5a65f900a42";
+    private static final String STORE_SHA256 =
+            "7b775f03a88c20231ad75de5a0cc5bec3ed5e9a37138091644345d38010716ec";
     private static final String SHA256 =
             "0016105bd2bff24d426d6ee80d34680b357f4ca2aaf873df3e45673af9cd682c";
 
@@ -74,7 +77,11 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
                             return;
                         }
                     }
-                    install(loaded.classLoader, targets, version);
+                    VisibilityGate visibility = new VisibilityGate();
+                    install(loaded.classLoader, targets, version, visibility);
+                    if (version == STORE_VERSION) {
+                        installStoreExtras(loaded.classLoader, loaded.appInfo.sourceDir, visibility);
+                    }
                 } catch (Throwable error) {
                     Log.e(TAG, "Hook setup failed", error);
                 }
@@ -107,8 +114,8 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
         return hex.toString();
     }
 
-    private static void install(ClassLoader loader, ShareLiveDex.Targets targets, long version)
-            throws ReflectiveOperationException {
+    private static void install(ClassLoader loader, ShareLiveDex.Targets targets, long version,
+                                VisibilityGate visibility) throws ReflectiveOperationException {
         Class<?> capability = Class.forName(targets.capabilityClass, false, loader);
         Method nearby = capability.getDeclaredMethod(targets.nearby);
         Method mosey = capability.getDeclaredMethod(targets.mosey);
@@ -123,7 +130,6 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
         deoptimize(nearby);
         deoptimize(mosey);
         RegionGate gate = new RegionGate();
-        // Install the only result-changing callback last. Earlier hooks alone just observe calls.
         XposedBridge.hookMethod(mosey, new ResultLogger("Mosey"));
         XposedBridge.hookMethod(nearby, new ResultLogger("Nearby") {
             @Override
@@ -134,6 +140,7 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
                 gate.exit();
+                visibility.onCapability(!param.hasThrowable() && Boolean.TRUE.equals(param.getResult()));
                 super.afterHookedMethod(param);
             }
         });
@@ -147,11 +154,67 @@ public final class ShareLiveHook implements IXposedHookLoadPackage {
                     if (reported.compareAndSet(false, true)) {
                         Log.i(TAG, "Matched Nearby region check");
                     }
+                } else if (visibility.consume(param.args)) {
+                    param.setResult(Boolean.TRUE);
+                    Log.i(TAG, "Allowed Nearby visibility sync");
                 }
             }
         });
         Log.i(TAG, "Ready: CHC " + version + " " + targets.capabilityClass + "." + targets.nearby
                 + " -> " + targets.prefixClass + "." + targets.prefix);
+    }
+
+    // The base Nearby hook is already installed. Only this exact APK has the
+    // verified cg.f2.c() callers and ap.g.get() switch layout used below.
+    private static void installStoreExtras(ClassLoader loader, String path, VisibilityGate visibility) {
+        try {
+            if (!STORE_SHA256.equals(digest(path))) {
+                Log.w(TAG, "Skipped Windows and visibility fixes: unverified store APK");
+                return;
+            }
+            Method check = Class.forName("cg.f2", false, loader).getDeclaredMethod("c");
+            Method caller = Class.forName("ck.h", false, loader).getDeclaredMethod("call");
+            Method get = Class.forName("ap.g", false, loader).getDeclaredMethod("get");
+            Field branch = get.getDeclaringClass().getDeclaredField("p");
+            if (check.getReturnType() != boolean.class || Modifier.isStatic(check.getModifiers())
+                    || caller.getReturnType() != Object.class || Modifier.isStatic(caller.getModifiers())
+                    || get.getReturnType() != Object.class || Modifier.isStatic(get.getModifiers())
+                    || branch.getType() != int.class || Modifier.isStatic(branch.getModifiers())) {
+                throw new NoSuchMethodException("Unexpected ShareLive store methods");
+            }
+            branch.setAccessible(true);
+            deoptimize(get);
+            deoptimize(caller);
+            // Keep Samsung's normal visibility value, timer and restore path.
+            XposedBridge.hookMethod(get, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) throws IllegalAccessException {
+                    visibility.enter(branch.getInt(param.thisObject) == 2);
+                }
+
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    visibility.exit();
+                }
+            });
+            Log.i(TAG, "Visibility sync ready");
+            XposedBridge.hookMethod(check, new XC_MethodHook() {
+                private final AtomicBoolean reported = new AtomicBoolean();
+
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (!param.hasThrowable() && Boolean.TRUE.equals(param.getResult())) {
+                        param.setResult(Boolean.FALSE);
+                        if (reported.compareAndSet(false, true)) {
+                            Log.i(TAG, "Ignored Link to Windows busy flag");
+                        }
+                    }
+                }
+            });
+            Log.i(TAG, "Windows check ready");
+        } catch (Throwable error) {
+            Log.e(TAG, "Store hook setup incomplete", error);
+        }
     }
 
     private static void deoptimize(Method caller) {
