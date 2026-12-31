@@ -42,6 +42,7 @@ def sign(work, tools, jdk, key_dir):
 
 
 def build(args):
+    project = PROJECT.parent / "sharelive-windows" if args.windows_only else PROJECT
     jdk = args.jdk.resolve() / "bin"
     tools = args.sdk.resolve() / "build-tools/36.0.0"
     android = args.sdk.resolve() / "platforms/android-36/android.jar"
@@ -50,8 +51,8 @@ def build(args):
     with tempfile.TemporaryDirectory(prefix="sharelive-") as temp:
         work = Path(temp)
         for folder in ("assets", "res", "src"):
-            shutil.copytree(PROJECT / folder, work / folder)
-        shutil.copyfile(PROJECT / "AndroidManifest.xml", work / "AndroidManifest.xml")
+            shutil.copytree(project / folder, work / folder)
+        shutil.copyfile(project / "AndroidManifest.xml", work / "AndroidManifest.xml")
         shutil.copyfile(args.api, work / "api.jar")
         sources = sorted(path.relative_to(work) for path in (work / "src").glob("*.java"))
         run(jdk / "javac", "--release", "8", "-encoding", "UTF-8", "-d", "classes",
@@ -78,4 +79,5 @@ if __name__ == "__main__":
     for name in ("sdk", "jdk", "api", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--keys", type=Path, default=Path.home() / ".android/sharelive-coexist")
+    parser.add_argument("--windows-only", action="store_true", help="Build the standalone global Quick Share module")
     build(parser.parse_args())

@@ -2,7 +2,7 @@
 
 [下载修补 APK](https://github.com/RyanWu080/sm-s9380-chc-mosey/releases/download/sharelive-v1.1.0/ShareLive-Coexist-v1.1.0.apk) · [返回 Mosey 安装指南](../README.md)
 
-适用于保留国行「S 互传」的路径 A。海外版「快速分享」无需此模块。两条路径都需要 Mosey 和已更新、已授权的 Quick Share extension。
+适用于保留国行「S 互传」的路径 A。海外版「快速分享」无需此模块。仅需解除 Windows 限制时可选用[海外版独立模块](../sharelive-windows/)。两条路径都需要 Mosey 和已更新、已授权的 Quick Share extension。
 
 | 国行 S 互传 | 版本码 | 支持范围 |
 |---|---|---|
